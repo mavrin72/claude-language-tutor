@@ -290,3 +290,9 @@ A comprehensive reference document covering all the language learning science be
 ## Summary
 
 The Language Tutor system is designed around one core insight that appears across every polyglot memoir and every piece of SLA research: language learning is not about talent. It is about systematic method, consistent practice, and sustained engagement. These five agents implement the best practices from decades of research and the lived experience of the world's most successful language learners. Use them consistently, and you will make progress toward fluency in any language you choose.
+
+---
+
+## Claude Projects (claude.ai) version
+
+A ready-to-use Claude Project setup lives in [`claude-project/`](claude-project/): paste `INSTRUCTIONS.md` into the project instructions and upload `knowledge/` as project knowledge. Learner data is kept in a Google Doc instead of JSON files, and replies are tuned for voice mode. Step-by-step guide (Ukrainian): [`claude-project/SETUP-UA.md`](claude-project/SETUP-UA.md).
