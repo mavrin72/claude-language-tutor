@@ -295,4 +295,4 @@ The Language Tutor system is designed around one core insight that appears acros
 
 ## Claude Projects (claude.ai) version
 
-A ready-to-use Claude Project setup lives in [`claude-project/`](claude-project/): paste `INSTRUCTIONS.md` into the project instructions and upload `knowledge/` as project knowledge. Learner data is kept in a Google Doc instead of JSON files, and replies are tuned for voice mode. Step-by-step guide (Ukrainian): [`claude-project/SETUP-UA.md`](claude-project/SETUP-UA.md).
+A ready-to-use Claude Project setup lives in [`claude-project/`](claude-project/): paste `INSTRUCTIONS.md` into the project instructions and upload `knowledge/` as project knowledge. Learner data is kept in a Google Doc instead of JSON files, and lessons combine written work (rules, exercises) with voice practice. Step-by-step guide (Ukrainian): [`claude-project/SETUP-UA.md`](claude-project/SETUP-UA.md).
