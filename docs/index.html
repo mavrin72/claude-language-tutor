@@ -38,7 +38,8 @@ a{color:var(--acc)}
 .player{max-width:760px;margin:10px auto 0;aspect-ratio:16/9;background:#000;border-radius:14px;overflow:hidden;display:none}
 .player.on{display:block}
 .player iframe,#yt{width:100%;height:100%;display:block}
-.status{max-width:760px;margin:8px auto 0;color:var(--muted);font-size:.85rem;min-height:1.2em}
+.status{max-width:760px;margin:8px auto 0;color:var(--muted);font-size:.85rem}
+.status:empty{display:none}
 
 /* transcript */
 main{max-width:760px;margin:0 auto;padding:10px 16px 210px}
@@ -60,16 +61,19 @@ main{max-width:760px;margin:0 auto;padding:10px 16px 210px}
 .paste.on{display:block}
 .paste p{margin:0 0 10px;color:var(--muted);font-size:.9rem}
 .paste textarea{width:100%;min-height:140px;font-size:16px;border-radius:12px;border:1px solid var(--line);background:var(--bg);padding:12px}
-.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.pill{height:46px;min-width:46px;border-radius:12px;border:1px solid var(--line);background:var(--surf);display:grid;place-items:center;padding:0 12px;font-weight:600;font-size:.92rem}
+.pill.wide{flex:1;white-space:nowrap}
+.card .btn{height:46px;padding:0 18px}
 
 /* dock */
-.dock{position:fixed;left:0;right:0;bottom:0;z-index:30;background:linear-gradient(to bottom,transparent,var(--bg) 35%);padding:22px 16px calc(12px + env(safe-area-inset-bottom,0px))}
-.dock-in{max-width:520px;margin:0 auto;display:flex;gap:6px;align-items:flex-start;justify-content:space-between}
-.dock-in>div,.dock-in>button{display:flex;flex-direction:column;align-items:center}
-.round{width:48px;height:48px;border-radius:50%;border:1px solid var(--line);background:var(--bg);font-size:1.05rem;display:grid;place-items:center;transition:background .2s,color .2s}
-.round.big{width:60px;height:60px;background:var(--ink);color:var(--bg);border:0;font-size:1.3rem}
-.round[aria-pressed=true]{background:var(--soft);color:var(--acc);border-color:var(--acc)}
-.mini{font-size:.68rem;color:var(--muted);text-align:center;margin-top:4px}
+.dock{position:fixed;left:0;right:0;bottom:0;z-index:30;padding:0 14px calc(14px + env(safe-area-inset-bottom,0px));pointer-events:none}.dock-in{pointer-events:auto}
+.dock-in{max-width:440px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;background:color-mix(in srgb,var(--bg) 82%,transparent);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border:1px solid var(--line);border-radius:999px;padding:6px;box-shadow:var(--shadow)}
+.round{width:46px;height:46px;border-radius:50%;border:0;background:transparent;color:var(--ink);display:grid;place-items:center;transition:background .2s,color .2s,transform .1s}
+.round:active{transform:scale(.92)}
+.txtbtn{font-size:.82rem;font-weight:800;font-variant-numeric:tabular-nums}
+.round.big{width:56px;height:56px;background:var(--ink);color:var(--bg)}
+.round[aria-pressed=true]{background:var(--soft);color:var(--acc)}
 
 /* sheet */
 .sheet{position:fixed;left:0;right:0;bottom:0;z-index:50;padding:10px 10px calc(10px + env(safe-area-inset-bottom,0px));display:none}
@@ -89,6 +93,18 @@ main{max-width:760px;margin:0 auto;padding:10px 16px 210px}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .chips span{background:var(--surf);border:1px solid var(--line);border-radius:999px;padding:4px 11px;font-size:.88rem}
 .chips span.star{background:var(--soft);border-color:var(--acc);color:var(--acc)}
+
+/* home */
+.brand{background:none;border:0;padding:0}
+#home{padding:28px 0 40px}
+.hero{font-size:clamp(2rem,8vw,3rem);line-height:1.05;letter-spacing:-.035em;font-weight:800;margin:0 0 12px}
+.hero span{color:var(--acc)}
+.sub{color:var(--muted);margin:0 0 28px;max-width:34em}
+.rh{font-size:.85rem;font-weight:700;color:var(--muted);margin:0 0 10px}
+.rv{display:grid;grid-template-columns:120px 1fr;gap:12px;align-items:center;width:100%;text-align:left;background:none;border:0;padding:8px 0;border-top:1px solid var(--line)}
+.rv img{width:120px;aspect-ratio:16/9;object-fit:cover;border-radius:10px;background:var(--surf)}
+.rv b{display:block;font-size:.98rem;line-height:1.3;font-weight:700;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.rv small{color:var(--muted);font-size:.82rem}
 .toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 76px);transform:translateX(-50%);background:var(--ink);color:var(--bg);font-weight:700;padding:10px 18px;border-radius:999px;z-index:60;display:none;font-size:.9rem}
 .toast.on{display:block}
 </style>
@@ -96,16 +112,21 @@ main{max-width:760px;margin:0 auto;padding:10px 16px 210px}
 <body>
 
 <div class="top">
-  <div class="head"><div class="brand">English <i>·</i> відео</div><button class="icon" id="theme" aria-label="Світла / темна тема"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg></button></div>
+  <div class="head"><button class="brand" id="homeBtn" aria-label="На головну">English <i>·</i> відео</button><button class="icon" id="theme" aria-label="Світла / темна тема"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg></button></div>
   <div class="bar">
     <input id="url" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Встав посилання на YouTube">
     <button class="btn" id="go">Відкрити</button>
   </div>
   <div class="player" id="pwrap"><div id="yt"></div></div>
-  <div class="status" id="status">Встав посилання на відео — відео і текст будуть разом. Торкнись слова, щоб побачити переклад.</div>
+  <div class="status" id="status"></div>
 </div>
 
 <main>
+  <section id="home">
+    <h1 class="hero">Дивись. Торкайся. <span>Запам'ятовуй.</span></h1>
+    <p class="sub">Встав посилання з YouTube — під відео з'явиться текст, а кожне слово перекладається одним дотиком.</p>
+    <div id="recent"></div>
+  </section>
   <div class="paste" id="paste">
     <p>Текст не підтягнувся сам. В застосунку YouTube під відео: «…ще» → «Показати транскрипцію», виділи все й скопіюй. Або відкрий <a href="https://youtubetranscript.io" target="_blank" rel="noopener" style="color:var(--accent)">youtubetranscript.io</a>. Встав сюди — з часом (0:19) буде навіть підсвітка.</p>
     <textarea id="pasteTxt" placeholder="0:19&#10;Slow English podcast.&#10;0:27&#10;Today I'm going to talk about…"></textarea>
@@ -117,21 +138,20 @@ main{max-width:760px;margin:0 auto;padding:10px 16px 210px}
     <div id="logStat" class="sh-st"></div>
     <div class="chips" id="logWords"></div>
     <div class="row">
-      <button class="btn" id="share">📤 Надіслати лог Claude</button>
-      <button class="btn ghost" id="copy">📋 Скопіювати</button>
+      <button class="btn" id="share">Надіслати лог Claude</button>
+      <button class="btn ghost" id="copy">Скопіювати</button>
     </div>
-    <p class="sh-st">Кнопка відкриває «Поділитися» — обери Claude. Або скопіюй і встав у чат уроку.</p>
   </div>
 </main>
 
 <div class="dock" id="dock" hidden>
   <div class="dock-in">
-    <div><button class="round" id="follow" aria-pressed="true" title="Текст сам прокручується за відео">⇣</button><div class="mini">прокрутка</div></div>
-    <button class="round" id="prev" title="Попередня фраза">⏮</button>
-    <button class="round big" id="play" title="Пуск/пауза">▶</button>
-    <button class="round" id="next" title="Наступна фраза">⏭</button>
-    <div><button class="round" id="slow" aria-pressed="false" title="Повільно 0.75×">🐢</button><div class="mini">0.75×</div></div>
-    <div><button class="round" id="logBtn" title="Надіслати лог Claude">📤</button><div class="mini">лог</div></div>
+    <button class="round" id="follow" aria-pressed="true" aria-label="Автопрокрутка тексту"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10M4 12h10M4 18h6"/><path d="M19 8v10M16 15l3 3 3-3"/></svg></button>
+    <button class="round" id="prev" aria-label="Попередня фраза"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 5v14"/><path d="M18 6l-8 6 8 6z" fill="currentColor"/></svg></button>
+    <button class="round big" id="play" aria-label="Пуск / пауза"><svg id="icPlay" width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg><svg id="icPause" width="26" height="26" viewBox="0 0 24 24" aria-hidden="true" style="display:none"><rect x="6" y="5" width="4" height="14" rx="1.2" fill="currentColor"/><rect x="14" y="5" width="4" height="14" rx="1.2" fill="currentColor"/></svg></button>
+    <button class="round" id="next" aria-label="Наступна фраза"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 5v14"/><path d="M6 6l8 6-8 6z" fill="currentColor"/></svg></button>
+    <button class="round txtbtn" id="slow" aria-pressed="false" aria-label="Швидкість">1×</button>
+    <button class="round" id="logBtn" aria-label="Надіслати лог Claude"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg></button>
   </div>
 </div>
 
@@ -142,10 +162,10 @@ main{max-width:760px;margin:0 auto;padding:10px 16px 210px}
     <div class="sh-sent" id="shSent"></div>
     <div class="sh-st" id="shSentUa"></div>
     <div class="row">
-      <button class="btn ghost" id="shSay">🔊 Слово</button>
-      <button class="btn ghost" id="shAgain">🔁 Фраза ще раз</button>
-      <button class="btn ghost" id="shTr">Переклад фрази</button>
-      <button class="btn" id="shLearn">⭐ Вчити</button>
+      <button class="pill" id="shSay" aria-label="Вимова"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5L6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg></button>
+      <button class="pill" id="shAgain" aria-label="Фраза ще раз"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></button>
+      <button class="pill wide" id="shTr">Переклад фрази</button>
+      <button class="btn" id="shLearn">Вчити</button>
     </div>
   </div>
 </div>
@@ -286,8 +306,9 @@ function parsePaste(raw){
 /* ---------- render ---------- */
 function setStatus(t){$("status").textContent=t}
 function tappedSet(){return new Set((rec&&rec.taps||[]).map(x=>x.w))}
+function tidy(t){return String(t).replace(/\s+(?=[.,!?;:)%])/g,"").replace(/(\w)\s+(?=['’](?:s|re|m|ll|ve|d|t)\b)/gi,"$1").replace(/\s{2,}/g," ").trim()}
 function render(){
-  wordTimes(cues);sayEl=null;
+  cues.forEach(c=>c.t=tidy(c.t));wordTimes(cues);sayEl=null;
   const box=$("cues");const tapped=tappedSet();
   if(!cues.length){box.innerHTML="";return}
   box.innerHTML=cues.map((c,i)=>`<div class="cue" data-i="${i}">${c.s!=null?`<button class="t" data-seek="${i}">${fmt(c.s)}</button>`:""}<div class="txt">${c.t.split(/\s+/).filter(Boolean).map((tok,k)=>`<span class="tk" data-k="${k}">${esc(tok).replace(/[A-Za-z][A-Za-z'’-]*/g,m=>{const w=m.toLowerCase().replace(/’/g,"'");return `<span class="w${tapped.has(w)?" tapped":""}" data-w="${esc(w)}">${m}</span>`})}</span>`).join(" ")}</div></div>`).join("");
@@ -312,7 +333,7 @@ async function mountPlayer(id){
   if(player&&ready){player.loadVideoById(id);return}
   player=new YT.Player("yt",{videoId:id,playerVars:{playsinline:1,rel:0,modestbranding:1,cc_load_policy:0},events:{
     onReady:()=>{ready=true;applyRate()},
-    onStateChange:e=>{$("play").textContent=e.data===1?"⏸":"▶";if(e.data===1){const d=player.getVideoData&&player.getVideoData();if(d&&d.title&&rec&&!rec.title){rec.title=d.title;persist()}}}
+    onStateChange:e=>{$("icPlay").style.display=e.data===1?"none":"";$("icPause").style.display=e.data===1?"":"none";if(e.data===1){const d=player.getVideoData&&player.getVideoData();if(d&&d.title&&rec&&!rec.title){rec.title=d.title;persist()}}}
   }});
 }
 function playing(){return player&&ready&&player.getPlayerState&&player.getPlayerState()===1}
@@ -346,20 +367,44 @@ async function open(){
   if(!id){setStatus("Не бачу тут посилання на YouTube 🤔");return}
   save("vlast",$("url").value.trim());
   closeSheet();persist();
+  $("home").hidden=true;
   vid=id;rec=load(recKey(id),null)||newRec(id);rec.days[today()]=rec.days[today()]||0;persist();
   $("dock").hidden=false;cues=[];curIdx=-1;render();$("paste").classList.remove("on");
   mountPlayer(id);
-  if(rec.transcript&&rec.transcript.length){cues=rec.transcript;render();setStatus("Торкнись слова — переклад. Торкнись часу — перемотка.");return}
+  if(rec.transcript&&rec.transcript.length){cues=rec.transcript;render();setStatus("");return}
   const c=await fetchTranscript(id);
   if(vid!==id)return;
-  if(c){cues=c;rec.transcript=c;rec.src="auto";persist();render();setStatus("Торкнись слова — переклад. Торкнись часу — перемотка.")}
-  else{setStatus("Текст не знайшовся автоматично. Відео дивитись можна, а текст встав нижче 👇");$("paste").classList.add("on")}
+  if(c){cues=c;rec.transcript=c;rec.src="auto";persist();render();setStatus("")}
+  else{setStatus("Текст не знайшовся — встав його нижче");$("paste").classList.add("on")}
 }
 $("go").addEventListener("click",open);
 $("url").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();open()}});
 $("retry").addEventListener("click",()=>{if(rec){rec.transcript=null;open()}});
-$("pasteOk").addEventListener("click",()=>{const c=parsePaste($("pasteTxt").value);if(!rec||c.length<1)return;cues=c;rec.transcript=c;rec.src="paste";persist();render();$("paste").classList.remove("on");setStatus("Текст збережено. Торкнись слова — переклад.")});
+$("pasteOk").addEventListener("click",()=>{const c=parsePaste($("pasteTxt").value);if(!rec||c.length<1)return;cues=c;rec.transcript=c;rec.src="paste";persist();render();$("paste").classList.remove("on");setStatus("")});
 
+
+/* ---------- home ---------- */
+function allRecs(){const a=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith("vrec_")){const r=load(k,null);if(r)a.push(r)}}return a}
+function lastDay(r){const d=Object.keys(r.days||{}).sort();return d[d.length-1]||""}
+function showHome(){
+  persist();closeSheet();
+  if(player&&ready)try{player.pauseVideo()}catch(e){}
+  vid=null;rec=null;cues=[];render();
+  $("pwrap").classList.remove("on");$("dock").hidden=true;$("log").hidden=true;$("paste").classList.remove("on");setStatus("");
+  $("home").hidden=false;
+  const list=allRecs().sort((a,b)=>lastDay(b).localeCompare(lastDay(a))).slice(0,12);
+  const box=$("recent");box.textContent="";
+  if(!list.length)return;
+  const h=document.createElement("p");h.className="rh";h.textContent="Нещодавні";box.appendChild(h);
+  list.forEach(r=>{
+    const b=document.createElement("button");b.className="rv";
+    const img=document.createElement("img");img.alt="";img.loading="lazy";img.src="https://i.ytimg.com/vi/"+encodeURIComponent(r.id)+"/mqdefault.jpg";
+    const d=document.createElement("div");const t=document.createElement("b");t.textContent=r.title||"Відео";
+    const m=document.createElement("small");const n=new Set((r.taps||[]).map(x=>x.w)).size;m.textContent=`${Math.round((r.watched||0)/60)} хв · ${n} слів`;
+    d.append(t,m);b.append(img,d);b.addEventListener("click",()=>{$("url").value=r.url;open()});box.appendChild(b);
+  });
+}
+$("homeBtn").addEventListener("click",showHome);
 /* ---------- controls ---------- */
 $("play").addEventListener("click",()=>{if(!player||!ready)return;playing()?player.pauseVideo():player.playVideo()});
 $("prev").addEventListener("click",()=>seekCue(Math.max(0,curIdx-1)));
@@ -367,7 +412,7 @@ $("next").addEventListener("click",()=>seekCue(Math.min(cues.length-1,curIdx+1))
 $("follow").addEventListener("click",e=>{follow=!follow;e.currentTarget.setAttribute("aria-pressed",follow)});
 $("theme").addEventListener("click",()=>{const r=document.documentElement;const dark=r.dataset.theme?r.dataset.theme==="dark":matchMedia("(prefers-color-scheme: dark)").matches;r.dataset.theme=dark?"light":"dark";save("theme",r.dataset.theme)});
 $("logBtn").addEventListener("click",()=>$("share").click());
-$("slow").addEventListener("click",e=>{const on=e.currentTarget.getAttribute("aria-pressed")!=="true";e.currentTarget.setAttribute("aria-pressed",on);applyRate()});
+$("slow").addEventListener("click",e=>{const b=e.currentTarget,on=b.getAttribute("aria-pressed")!=="true";b.setAttribute("aria-pressed",on);b.textContent=on?"0.75×":"1×";applyRate()});
 
 /* ---------- word sheet ---------- */
 const trCache=load("trcache",{});
@@ -387,7 +432,7 @@ async function openWord(el){
   selInfo={w,ci,ua:""};
   $("shW").textContent=w;$("shIpa").textContent="";$("shUa").textContent="⏳ перекладаю…";
   $("shSent").innerHTML=esc(c.t).replace(new RegExp("\\b("+w.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+")\\b","i"),"<b>$1</b>");
-  $("shSentUa").textContent="";$("shLearn").disabled=rec.learn.some(x=>x.w===w);$("shLearn").textContent=$("shLearn").disabled?"⭐ Вже вчу":"⭐ Вчити";
+  $("shSentUa").textContent="";$("shLearn").disabled=rec.learn.some(x=>x.w===w);$("shLearn").textContent=$("shLearn").disabled?"✓ Вчу":"Вчити";
   $("sheet").classList.add("on");say(w);
   const tap={w,s:c.t.slice(0,240),at:c.s!=null?fmt(c.s):"",when:new Date().toISOString(),ua:""};
   rec.taps.push(tap);persist();el.classList.add("tapped");renderLog();
@@ -404,7 +449,7 @@ $("shX").addEventListener("click",closeSheet);
 $("shSay").addEventListener("click",()=>selInfo&&say(selInfo.w,0.7));
 $("shAgain").addEventListener("click",()=>{if(!selInfo)return;const i=selInfo.ci;closeSheet();if(cues[i].s!=null&&player&&ready)seekCue(i);else say(cues[i].t)});
 $("shTr").addEventListener("click",async()=>{if(!selInfo)return;const c=cues[selInfo.ci];$("shSentUa").textContent="⏳";try{$("shSentUa").textContent=await translate(c.t)}catch(e){$("shSentUa").textContent="Не вдалось перекласти фразу"}});
-$("shLearn").addEventListener("click",()=>{if(!selInfo||rec.learn.some(x=>x.w===selInfo.w))return;const c=cues[selInfo.ci];rec.learn.push({w:selInfo.w,ua:selInfo.ua,s:c.t.slice(0,240)});persist();renderLog();$("shLearn").disabled=true;$("shLearn").textContent="⭐ Вже вчу";toast("Додано у «Вчити»")});
+$("shLearn").addEventListener("click",()=>{if(!selInfo||rec.learn.some(x=>x.w===selInfo.w))return;const c=cues[selInfo.ci];rec.learn.push({w:selInfo.w,ua:selInfo.ua,s:c.t.slice(0,240)});persist();renderLog();$("shLearn").disabled=true;$("shLearn").textContent="✓ Вчу";toast("Додано у «Вчити»")});
 
 /* ---------- log for Claude ---------- */
 function logText(){
@@ -432,7 +477,7 @@ document.addEventListener("visibilitychange",()=>{if(document.hidden)persist()})
 /* start */
 const p=new URLSearchParams(location.search).get("v")||location.hash.slice(1);
 const last=load("vlast","");
-if(p){$("url").value=p;open()}else if(last){$("url").value=last}
+if(p){$("url").value=p;open()}else showHome();
 }
 </script>
 </body>
