@@ -82,6 +82,8 @@ main{max-width:760px;margin:0 auto;padding:10px 16px 210px}
 .sh-w{display:flex;align-items:baseline;gap:10px;font-size:1.8rem;font-weight:800;letter-spacing:-.02em}
 .sh-ipa{color:var(--muted);font-size:.95rem;font-weight:500}
 .sh-ua{font-size:1.25rem;font-weight:600;margin:4px 0 2px;color:var(--acc)}
+.sh-alt{color:var(--muted);font-size:.92rem}
+.sh-alt:empty{display:none}
 .sh-sent{color:var(--muted);font-size:.95rem;margin:10px 0 0;padding-top:10px;border-top:1px solid var(--line)}
 .sh-sent b{color:var(--ink);font-weight:700}
 .sh-st{color:var(--muted);font-size:.9rem;margin-top:4px}
@@ -159,6 +161,7 @@ main{max-width:760px;margin:0 auto;padding:10px 16px 210px}
   <div class="card">
     <div class="sh-w"><span id="shW"></span><span class="sh-ipa" id="shIpa"></span><button class="close" id="shX" aria-label="Закрити">✕</button></div>
     <div class="sh-ua" id="shUa"></div>
+    <div class="sh-alt" id="shAlt"></div>
     <div class="sh-sent" id="shSent"></div>
     <div class="sh-st" id="shSentUa"></div>
     <div class="row">
@@ -415,13 +418,29 @@ $("logBtn").addEventListener("click",()=>$("share").click());
 $("slow").addEventListener("click",e=>{const b=e.currentTarget,on=b.getAttribute("aria-pressed")!=="true";b.setAttribute("aria-pressed",on);b.textContent=on?"0.75×":"1×";applyRate()});
 
 /* ---------- word sheet ---------- */
-const trCache=load("trcache",{});
+const trCache=load("trcache2",{});
+const POS={noun:"ім.",verb:"дієсл.",adjective:"прикм.",adverb:"присл.",preposition:"прийм.",pronoun:"займ.",conjunction:"спол.",interjection:"вигук",article:"арт.",abbreviation:"скор.",phrase:"фраза"};
+const same=(a,b)=>String(a||"").trim().toLowerCase()===String(b||"").trim().toLowerCase();
+// Google Translate (free web endpoint): main translation + dictionary variants by part of speech
+async function viaGoogle(q){
+  const j=await getJSON("https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=uk&hl=uk&dt=t&dt=bd&dj=1&q="+encodeURIComponent(q),8000);
+  const main=(j.sentences||[]).map(x=>x.trans||"").join("").trim();
+  const alts=(j.dict||[]).map(d=>({pos:POS[d.pos]||d.pos||"",terms:(d.terms||[]).slice(0,4)})).filter(d=>d.terms.length).slice(0,3);
+  if(!main&&!alts.length)throw new Error("empty");
+  return {main:main||alts[0].terms[0],alts};
+}
+async function viaMyMemory(q){
+  const j=await getJSON("https://api.mymemory.translated.net/get?langpair=en|uk&q="+encodeURIComponent(q),8000);
+  const t=(j.responseData&&j.responseData.translatedText)||"";
+  if(!t||/MYMEMORY WARNING|QUERY LENGTH/i.test(t)||same(t,q))throw new Error("bad");
+  return {main:t,alts:[]};
+}
 async function translate(q){
   const k=q.toLowerCase();if(trCache[k])return trCache[k];
-  const j=await getJSON("https://api.mymemory.translated.net/get?langpair=en|uk&q="+encodeURIComponent(q),8000);
-  let t=(j.responseData&&j.responseData.translatedText)||"";
-  if(/MYMEMORY WARNING|QUERY LENGTH/i.test(t))throw new Error("limit");
-  trCache[k]=t;save("trcache",trCache);return t;
+  let r=null;
+  for(const f of [viaGoogle,viaMyMemory]){try{r=await f(q);if(r&&!same(r.main,q))break}catch(e){}}
+  if(!r||(same(r.main,q)&&!r.alts.length))throw new Error("none");
+  trCache[k]=r;save("trcache2",trCache);return r;
 }
 async function ipaOf(w){try{const j=await getJSON("https://api.dictionaryapi.dev/api/v2/entries/en/"+encodeURIComponent(w),6000);const p=(j[0].phonetics||[]).find(x=>x.text);return p?p.text:(j[0].phonetic||"")}catch(e){return ""}}
 function say(t,rate=0.85){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang="en-US";u.rate=rate;speechSynthesis.speak(u)}catch(e){}}
@@ -430,14 +449,14 @@ async function openWord(el){
   const w=el.dataset.w, ci=+el.closest(".cue").dataset.i, c=cues[ci];
   if(playing())player.pauseVideo();
   selInfo={w,ci,ua:""};
-  $("shW").textContent=w;$("shIpa").textContent="";$("shUa").textContent="⏳ перекладаю…";
+  $("shW").textContent=w;$("shIpa").textContent="";$("shUa").textContent="⏳ перекладаю…";$("shAlt").textContent="";
   $("shSent").innerHTML=esc(c.t).replace(new RegExp("\\b("+w.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+")\\b","i"),"<b>$1</b>");
   $("shSentUa").textContent="";$("shLearn").disabled=rec.learn.some(x=>x.w===w);$("shLearn").textContent=$("shLearn").disabled?"✓ Вчу":"Вчити";
   $("sheet").classList.add("on");say(w);
   const tap={w,s:c.t.slice(0,240),at:c.s!=null?fmt(c.s):"",when:new Date().toISOString(),ua:""};
   rec.taps.push(tap);persist();el.classList.add("tapped");renderLog();
   ipaOf(w).then(p=>{if(selInfo&&selInfo.w===w)$("shIpa").textContent=p});
-  try{const ua=await translate(w);if(selInfo&&selInfo.w===w){$("shUa").textContent=ua;selInfo.ua=ua}tap.ua=ua;persist()}
+  try{const r=await translate(w);if(selInfo&&selInfo.w===w){$("shUa").textContent=r.main;$("shAlt").textContent=r.alts.map(a=>(a.pos?a.pos+" ":"")+a.terms.join(", ")).join("  ·  ");selInfo.ua=r.main}tap.ua=r.main;persist()}
   catch(e){if(selInfo&&selInfo.w===w)$("shUa").textContent="Переклад зараз недоступний — спитай мене в чаті"}
 }
 function closeSheet(){$("sheet").classList.remove("on");if(selEl)selEl.classList.remove("sel");selEl=null;selInfo=null}
@@ -448,7 +467,7 @@ $("cues").addEventListener("click",e=>{
 $("shX").addEventListener("click",closeSheet);
 $("shSay").addEventListener("click",()=>selInfo&&say(selInfo.w,0.7));
 $("shAgain").addEventListener("click",()=>{if(!selInfo)return;const i=selInfo.ci;closeSheet();if(cues[i].s!=null&&player&&ready)seekCue(i);else say(cues[i].t)});
-$("shTr").addEventListener("click",async()=>{if(!selInfo)return;const c=cues[selInfo.ci];$("shSentUa").textContent="⏳";try{$("shSentUa").textContent=await translate(c.t)}catch(e){$("shSentUa").textContent="Не вдалось перекласти фразу"}});
+$("shTr").addEventListener("click",async()=>{if(!selInfo)return;const c=cues[selInfo.ci];$("shSentUa").textContent="⏳";try{$("shSentUa").textContent=(await translate(c.t)).main}catch(e){$("shSentUa").textContent="Не вдалось перекласти фразу"}});
 $("shLearn").addEventListener("click",()=>{if(!selInfo||rec.learn.some(x=>x.w===selInfo.w))return;const c=cues[selInfo.ci];rec.learn.push({w:selInfo.w,ua:selInfo.ua,s:c.t.slice(0,240)});persist();renderLog();$("shLearn").disabled=true;$("shLearn").textContent="✓ Вчу";toast("Додано у «Вчити»")});
 
 /* ---------- log for Claude ---------- */
