@@ -336,7 +336,7 @@ setInterval(()=>{
   if(!playing()||!rec)return;
   const t=player.getCurrentTime();
   let i=-1;for(let k=0;k<cues.length;k++){if(cues[k].s!=null&&cues[k].s<=t+0.15)i=k;else if(cues[k].s!=null)break}
-  if(i>=0){highlight(i);sayWord(i,t)}
+  if(i>=0)highlight(i);
   if(++tick%6===0){rec.watched=(rec.watched||0)+1;const d=today();rec.days[d]=(rec.days[d]||0)+1;if(tick%30===0){persist();renderLog()}}
 },167);
 
