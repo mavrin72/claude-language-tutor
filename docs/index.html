@@ -39,6 +39,8 @@ main{max-width:820px;margin:0 auto;padding:6px 12px 200px}
 .txt{font-size:1.3rem;line-height:1.5}
 .w{border-radius:6px;padding:0 1px}
 .w.tapped{color:var(--accent)}
+.tk.say{text-decoration:underline;text-decoration-color:var(--blue);text-decoration-thickness:3px;text-underline-offset:5px}
+.cue.now .tk.say .w{color:#fff}
 .w.sel{background:var(--accent);color:var(--accent-ink)}
 .empty{color:var(--muted);text-align:center;padding:30px 10px}
 
@@ -111,11 +113,12 @@ main{max-width:820px;margin:0 auto;padding:6px 12px 200px}
 
 <div class="dock" id="dock" hidden>
   <div class="dock-in">
-    <div><button class="round" id="follow" aria-pressed="true" title="Слідкувати за текстом">⇣</button><div class="mini">слідкувати</div></div>
+    <div><button class="round" id="follow" aria-pressed="true" title="Текст сам прокручується за відео">⇣</button><div class="mini">прокрутка</div></div>
     <button class="round" id="prev" title="Попередня фраза">⏮</button>
     <button class="round big" id="play" title="Пуск/пауза">▶</button>
     <button class="round" id="next" title="Наступна фраза">⏭</button>
     <div><button class="round" id="slow" aria-pressed="false" title="Повільно 0.75×">🐢</button><div class="mini">0.75×</div></div>
+    <div><button class="round" id="logBtn" title="Надіслати лог Claude">📤</button><div class="mini">лог</div></div>
   </div>
 </div>
 
@@ -204,26 +207,53 @@ function ts(s){const p=s.trim().replace(",",".").split(":").map(Number);return p
 function parseVTT(v){
   const out=[];let last="";
   const blocks=v.replace(/\r/g,"").split(/\n\n+/);
+  const unent=x=>x.replace(/&amp;/g,"&").replace(/&#39;/g,"'").replace(/&quot;/g,'"').replace(/&gt;/g,">").replace(/&lt;/g,"<");
   for(const b of blocks){
     const lines=b.split("\n");const i=lines.findIndex(l=>l.includes("-->"));if(i<0)continue;
     const st=ts(lines[i].split("-->")[0]);
-    const txt=lines.slice(i+1).map(l=>l.replace(/<[^>]+>/g,"").replace(/&amp;/g,"&").replace(/&#39;/g,"'").replace(/&quot;/g,'"').replace(/&gt;/g,">").replace(/&lt;/g,"<").trim()).filter(Boolean);
-    for(const t of txt){ if(t===last)continue; // auto captions repeat the previous line
-      out.push({s:st,t});last=t;}
+    for(const raw of lines.slice(i+1)){
+      // inline <00:00:02.000> marks when the next word starts (auto captions)
+      const marked=unent(raw.replace(/<(\d{1,2}:\d{2}:\d{2}[.,]\d+|\d{1,2}:\d{2}[.,]\d+)>/g," \u0001$1 ").replace(/<[^>]+>/g,""));
+      const toks=[],ws=[];let pend=null;
+      for(const tk of marked.split(/\s+/)){if(!tk)continue;if(tk[0]==="\u0001"){pend=ts(tk.slice(1));continue}toks.push(tk);ws.push(pend!=null?pend:(toks.length===1?st:null));pend=null}
+      const t=toks.join(" ");if(!t||t===last)continue;
+      out.push({s:st,t,ws});last=t;
+    }
   }
-  // drop lines that are a prefix-repeat of the next (rolling auto captions)
   const clean=out.filter((c,k)=>!(out[k+1]&&out[k+1].t.startsWith(c.t)&&out[k+1].t!==c.t));
   return merge(clean);
 }
 function merge(lines){
   const res=[];let cur=null;
+  const toks=l=>l.t.split(/\s+/).filter(Boolean);
+  const wsOf=l=>l.ws&&l.ws.length===toks(l).length?l.ws:toks(l).map((_,k)=>k?null:l.s);
   for(const l of lines){
-    if(!cur){cur={s:l.s,t:l.t};continue}
-    const words=cur.t.split(/\s+/).length;
-    if(/[.!?…]["')\]]?$/.test(cur.t)||words>=12){res.push(cur);cur={s:l.s,t:l.t}}
-    else cur.t+=" "+l.t;
+    if(!cur){cur={s:l.s,t:l.t,ws:wsOf(l)};continue}
+    if(/[.!?…]["')\]]?$/.test(cur.t)||cur.ws.length>=12){res.push(cur);cur={s:l.s,t:l.t,ws:wsOf(l)}}
+    else{cur.t+=" "+l.t;cur.ws=cur.ws.concat(wsOf(l))}
   }
   if(cur)res.push(cur);return res;
+}
+// fill in a start time for every word: real times where known, the rest spread by word length
+function wordTimes(cs){
+  cs.forEach((c,i)=>{
+    if(c.s==null){c.wt=null;return}
+    const tk=c.t.split(/\s+/).filter(Boolean);
+    const known=c.ws&&c.ws.length===tk.length?c.ws.slice():tk.map(()=>null);
+    known[0]=known[0]!=null?known[0]:c.s;
+    const nx=cs.slice(i+1).find(x=>x.s!=null);
+    let end=nx?nx.s:c.s+Math.max(2,tk.length*0.45);
+    if(end<=c.s)end=c.s+tk.length*0.4;
+    if(known.filter(x=>x!=null).length<2)end=Math.min(end,c.s+tk.length*0.55+0.8); // no real word timings: assume normal slow speech
+    const anchors=known.map((t,k)=>t!=null?k:-1).filter(k=>k>=0);
+    const T=known.concat([end]);anchors.push(tk.length);
+    for(let a=0;a<anchors.length-1;a++){
+      const ia=anchors[a],ib=anchors[a+1];if(ib-ia<2)continue;
+      const w=tk.slice(ia,ib).map(x=>x.length+2),tot=w.reduce((p,q)=>p+q,0);
+      let acc=0;for(let k=ia+1;k<ib;k++){acc+=w[k-ia-1];T[k]=T[ia]+(T[ib]-T[ia])*acc/tot}
+    }
+    c.wt=T.slice(0,tk.length);
+  });
 }
 function parsePaste(raw){
   const lines=raw.replace(/\r/g,"").split("\n").map(l=>l.trim()).filter(Boolean);
@@ -244,9 +274,10 @@ function parsePaste(raw){
 function setStatus(t){$("status").textContent=t}
 function tappedSet(){return new Set((rec&&rec.taps||[]).map(x=>x.w))}
 function render(){
+  wordTimes(cues);sayEl=null;
   const box=$("cues");const tapped=tappedSet();
   if(!cues.length){box.innerHTML="";return}
-  box.innerHTML=cues.map((c,i)=>`<div class="cue" data-i="${i}">${c.s!=null?`<button class="t" data-seek="${i}">${fmt(c.s)}</button>`:""}<div class="txt">${esc(c.t).replace(/[A-Za-z][A-Za-z'’-]*/g,m=>{const w=m.toLowerCase().replace(/’/g,"'");return `<span class="w${tapped.has(w)?" tapped":""}" data-w="${esc(w)}">${m}</span>`})}</div></div>`).join("");
+  box.innerHTML=cues.map((c,i)=>`<div class="cue" data-i="${i}">${c.s!=null?`<button class="t" data-seek="${i}">${fmt(c.s)}</button>`:""}<div class="txt">${c.t.split(/\s+/).filter(Boolean).map((tok,k)=>`<span class="tk" data-k="${k}">${esc(tok).replace(/[A-Za-z][A-Za-z'’-]*/g,m=>{const w=m.toLowerCase().replace(/’/g,"'");return `<span class="w${tapped.has(w)?" tapped":""}" data-w="${esc(w)}">${m}</span>`})}</span>`).join(" ")}</div></div>`).join("");
   renderLog();
 }
 function renderLog(){
@@ -280,14 +311,21 @@ function highlight(i,force){
   curIdx=i;const el=document.querySelector(`.cue[data-i="${i}"]`);
   if(el){el.classList.add("now");if(follow&&!$("sheet").classList.contains("on")){const top=$("pwrap").getBoundingClientRect().bottom;const r=el.getBoundingClientRect();if(r.top<top+10||r.bottom>innerHeight-110)window.scrollBy({top:r.top-top-12,behavior:"smooth"})}}
 }
+let sayEl=null;
+function sayWord(i,t){
+  const c=cues[i];if(!c||!c.wt)return;
+  let k=0;for(let j=0;j<c.wt.length;j++){if(c.wt[j]<=t+0.1)k=j;else break}
+  const el=document.querySelector(`.cue[data-i="${i}"] .tk[data-k="${k}"]`);
+  if(el===sayEl)return;if(sayEl)sayEl.classList.remove("say");sayEl=el;if(el)el.classList.add("say");
+}
 let tick=0;
 setInterval(()=>{
   if(!playing()||!rec)return;
   const t=player.getCurrentTime();
   let i=-1;for(let k=0;k<cues.length;k++){if(cues[k].s!=null&&cues[k].s<=t+0.15)i=k;else if(cues[k].s!=null)break}
-  if(i>=0)highlight(i);
-  if(++tick%4===0){rec.watched=(rec.watched||0)+1;const d=today();rec.days[d]=(rec.days[d]||0)+1;if(tick%20===0){persist();renderLog()}}
-},250);
+  if(i>=0){highlight(i);sayWord(i,t)}
+  if(++tick%6===0){rec.watched=(rec.watched||0)+1;const d=today();rec.days[d]=(rec.days[d]||0)+1;if(tick%30===0){persist();renderLog()}}
+},167);
 
 /* ---------- open ---------- */
 async function open(){
@@ -314,6 +352,7 @@ $("play").addEventListener("click",()=>{if(!player||!ready)return;playing()?play
 $("prev").addEventListener("click",()=>seekCue(Math.max(0,curIdx-1)));
 $("next").addEventListener("click",()=>seekCue(Math.min(cues.length-1,curIdx+1)));
 $("follow").addEventListener("click",e=>{follow=!follow;e.currentTarget.setAttribute("aria-pressed",follow)});
+$("logBtn").addEventListener("click",()=>$("share").click());
 $("slow").addEventListener("click",e=>{const on=e.currentTarget.getAttribute("aria-pressed")!=="true";e.currentTarget.setAttribute("aria-pressed",on);applyRate()});
 
 /* ---------- word sheet ---------- */
