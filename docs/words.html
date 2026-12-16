@@ -232,8 +232,13 @@ $("setX").addEventListener("click", () => $("setSheet").classList.remove("on"));
 $("tokDel").addEventListener("click", () => { GH.setToken(""); $("tokSt").textContent = "Не підключено"; setSync('📱 Прогрес лише на цьому телефоні. <button>Підключити</button>'); });
 $("tokSave").addEventListener("click", async () => {
   const t = $("tok").value.trim(); if (!t) return; GH.setToken(t); $("tokSt").textContent = "Перевіряю…";
-  try { if (!(await GH.check())) throw 0; $("tokSt").textContent = "✓ Підключено!"; await start(true); setTimeout(() => $("setSheet").classList.remove("on"), 700); }
-  catch (e) { GH.setToken(""); $("tokSt").textContent = "Токен не підійшов. Перевір доступ до english-progress."; }
+  const st = await GH.check();
+  if (st === 200) { $("tokSt").textContent = "✓ Підключено!"; await start(true); setTimeout(() => $("setSheet").classList.remove("on"), 700); return; }
+  GH.setToken("");
+  $("tokSt").textContent = st === 401 ? "Код 401: токен невірний або прострочений. Скопіюй його ще раз повністю (починається з github_pat_)."
+    : st === 404 ? "Код 404: у токена немає доступу до english-progress. На GitHub відкрий токен → Repository access → Only select repositories → english-progress → Contents: Read and write → Update."
+    : st === 403 ? "Код 403: GitHub заблокував запит. Перевір дозволи токена (Contents: Read and write)."
+    : "Не вдалося перевірити (код " + st + "). Перевір інтернет і спробуй ще раз.";
 });
 
 /* ---------- SRS ---------- */

@@ -33,6 +33,6 @@
       catch (e) { if (!e.conflict || i) throw e; }
     }
   }
-  async function check() { const r = await fetch("https://api.github.com/repos/" + OWNER + "/" + REPO, { headers: { Authorization: "Bearer " + token(), Accept: "application/vnd.github+json" } }); return r.ok; }
+  async function check() { try { const r = await fetch("https://api.github.com/repos/" + OWNER + "/" + REPO, { headers: { Authorization: "Bearer " + token(), Accept: "application/vnd.github+json" } }); return r.status; } catch (e) { return 0; } }
   window.GH = { token, setToken: t => { try { t ? localStorage.setItem("ghToken", t.trim()) : localStorage.removeItem("ghToken"); } catch (e) {} }, get, put, save, check };
 })();
