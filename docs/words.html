@@ -275,7 +275,7 @@ function header() {
 function modeOf(step) {
   const [t, k] = [step.slice(0, 1), step.slice(2)], x = byKey.get(k);
   if (!x) return null;
-  if (t === "L") return { t: "learn", x };
+  if (t === "L") return (P.srs[k] && P.srs[k].reps > 0) ? null : { t: "learn", x };
   if (x.kind === "p") return { t: "phrase", x, again: t === "A" };
   if (t === "T") return { t: "choice", x };
   const s = P.srs[k] || {};
@@ -379,8 +379,9 @@ async function start(reload) {
       } catch (e) { setSync('⚠️ Не вдалося завантажити з GitHub (' + esc(e.message) + '). <button>Налаштування</button>'); }
     } else { setSync('📱 Прогрес лише на цьому телефоні. <button>Підключити</button>'); if (!reload) openSet(); }
     byKey = new Map(ITEMS.map(x => [x.k, x]));
-    day = P.days[TODAY] && Array.isArray(P.days[TODAY].q) && !(synced && P.days[TODAY].offline) ? P.days[TODAY] : buildDay();
-    if (!synced) day.offline = true; else delete day.offline;
+    const old = P.days[TODAY];
+    day = old && Array.isArray(old.q) && (old.synced || !synced) ? old : buildDay();
+    if (synced) day.synced = true;
     P.days[TODAY] = day; lsSet("progress", P);
     render();
   } catch (e) { $("card").innerHTML = `<p class="muted">Не вдалося завантажити слова (${esc(e.message)}).</p>`; }
