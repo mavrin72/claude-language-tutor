@@ -171,7 +171,7 @@ main{max-width:760px;margin:0 auto;padding:10px 16px 210px}
   <div class="track"><i id="bar"></i></div>
   <div class="card" id="card"><p class="muted">Завантажую слова…</p></div>
 </div>
-<div class="sync"><span id="sync"></span><br><span id="snd" style="opacity:.7">v7</span></div>
+<div class="sync"><span id="sync"></span><br><span id="snd" style="opacity:.7">v8</span></div>
 
 <div class="sheet" id="setSheet">
   <div class="card set" style="align-items:stretch;text-align:left;min-height:0">
@@ -272,8 +272,12 @@ function grade(k, ok) {
 
 /* ---------- today's queue ---------- */
 function buildDay() {
-  const due = ITEMS.filter(x => P.srs[x.k] && P.srs[x.k].last !== undefined && (P.srs[x.k].due || "") <= TODAY)
-    .sort((a, b) => (P.srs[a.k].due > P.srs[b.k].due ? 1 : -1) || P.srs[a.k].ef - P.srs[b.k].ef).slice(0, REVIEW_CAP);
+  const dueAll = ITEMS.filter(x => P.srs[x.k] && P.srs[x.k].last !== undefined && (P.srs[x.k].due || "") <= TODAY)
+    .sort((a, b) => (P.srs[a.k].due > P.srs[b.k].due ? 1 : -1) || P.srs[a.k].ef - P.srs[b.k].ef);
+  // баланс: не більше 5 фраз (їх писати важче), решта — слова
+  const dw = dueAll.filter(x => x.kind === "w"), dp = dueAll.filter(x => x.kind === "p");
+  const np = Math.min(dp.length, 5, REVIEW_CAP), nw = Math.min(dw.length, REVIEW_CAP - np);
+  const due = [...dw.slice(0, nw), ...dp.slice(0, Math.min(dp.length, REVIEW_CAP - nw))].sort(() => Math.random() - .5);
   const fresh = ITEMS.filter(x => !P.srs[x.k] && x.kind === "w").sort((a, b) => a.p - b.p || b.idx - a.idx).slice(0, NEW_CAP);
   const q = [];
   fresh.forEach(x => q.push("L:" + x.k));
@@ -305,6 +309,7 @@ function modeOf(step) {
 function next() { day.i++; P.days[TODAY] = day; persist(); render(); }
 function answer(m, ok) {
   if (!m.again) { if (ok) day.ok++; else { day.bad.push(m.x.k); day.q.push("A:" + m.x.k); } grade(m.x.k, ok); }
+  if (!ok && m.typed !== undefined) { day.typed = day.typed || {}; day.typed[m.x.k] = String(m.typed).slice(0, 120); }
   P.days[TODAY] = day; persist(); header();
 }
 const sayBtn = (t, sm) => `<button class="say${sm ? " sm" : ""}" data-say="${esc(t)}" aria-label="Слухати"><svg width="${sm ? 18 : 24}" height="${sm ? 18 : 24}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5L6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg></button>`;
@@ -355,7 +360,7 @@ function render() {
     done = true; inp.disabled = true; inp.classList.add(ok ? "ok" : "no");
     $("fb").innerHTML = ok ? `<span class="good">✓</span> ${near ? "Майже! Пишеться: " : ""}<b>${esc(x.w)}</b>` : `<span class="bad">✗</span> Правильно: <b>${esc(x.w)}</b>${typed ? `<br><span class="muted">Ти написав: ${esc(typed)}</span>` : ""}`;
     $("acts").innerHTML = `${sayBtn(x.w, true)}<button class="btn" id="go">Далі</button>`; bindSay($("acts"));
-    say(x.w); answer(m, ok); $("go").addEventListener("click", next); $("go").focus();
+    say(x.w); m.typed = typed || "(не знаю)"; answer(m, ok); $("go").addEventListener("click", next); $("go").focus();
   };
   const check = () => {
     if (done) return; const v = inp.value; if (!v.trim()) return;
