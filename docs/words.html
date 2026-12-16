@@ -2,6 +2,7 @@
 <html lang="uk">
 <head>
 <meta charset="utf-8">
+<meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0c0c0f" media="(prefers-color-scheme: dark)">
@@ -170,7 +171,7 @@ main{max-width:760px;margin:0 auto;padding:10px 16px 210px}
   <div class="track"><i id="bar"></i></div>
   <div class="card" id="card"><p class="muted">Завантажую слова…</p></div>
 </div>
-<div class="sync"><span id="sync"></span><br><span id="snd" style="opacity:.7">v6</span></div>
+<div class="sync"><span id="sync"></span><br><span id="snd" style="opacity:.7">v7</span></div>
 
 <div class="sheet" id="setSheet">
   <div class="card set" style="align-items:stretch;text-align:left;min-height:0">
@@ -209,11 +210,18 @@ const unlock = () => { if (unlocked) return; unlocked = true; try { const a = ne
 document.addEventListener("click", unlock, true);
 // Озвучка звичайним аудіо (грає і в беззвучному режимі iPhone); якщо не вийде — голос браузера
 let player = null;
-const say = (t, rate = 0.85) => {
-  try { if (player) player.pause(); player = new Audio("https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=en&ttsspeed=" + (rate < 0.8 ? 0.6 : 0.85) + "&q=" + encodeURIComponent(String(t).slice(0, 190)));
-    player.setAttribute("playsinline", ""); const p0 = player;
-    p0.play().then(() => setSnd("🔊 аудіо")).catch(e => { setSnd("🔇 аудіо не грає: " + (e && e.name || "?")); sayTTS(t, rate); });
-    p0.onerror = () => { setSnd("🔇 аудіо не завантажилось (код " + (p0.error && p0.error.code) + ")"); sayTTS(t, rate); }; } catch (e) { sayTTS(t, rate); } };
+const dictCache = lsGet("dictAudio", {});
+const playUrl = (url, label) => new Promise((ok, no) => { try { if (player) player.pause(); const a = new Audio(url); a.setAttribute("playsinline", ""); player = a; a.onerror = () => no(new Error("load " + (a.error && a.error.code))); a.play().then(() => { setSnd("🔊 " + label); ok(); }).catch(no); } catch (e) { no(e); } });
+async function dictUrl(w) {
+  if (w in dictCache) return dictCache[w];
+  try { const r = await fetch("https://api.dictionaryapi.dev/api/v2/entries/en/" + encodeURIComponent(w)); const j = await r.json(); const ph = (j[0] && j[0].phonetics || []).filter(p => p.audio); const u = (ph.find(p => /-us\.mp3$/.test(p.audio)) || ph[0] || {}).audio || ""; dictCache[w] = u; lsSet("dictAudio", dictCache); return u; } catch (e) { return ""; }
+}
+const say = async (t, rate = 0.85) => {
+  t = String(t).trim();
+  try { await playUrl("https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=en&ttsspeed=" + (rate < 0.8 ? 0.6 : 0.85) + "&q=" + encodeURIComponent(t.slice(0, 190)), "аудіо"); return; } catch (e) {}
+  if (/^[a-z' -]+$/i.test(t) && t.split(" ").length <= 2) { const u = await dictUrl(t.toLowerCase()); if (u) { try { await playUrl(u, "запис зі словника"); return; } catch (e) {} } }
+  setSnd("🔇 у беззвучному режимі фрази не чути — вимкни його або встав навушники"); sayTTS(t, rate);
+};
 const setSnd = m => { const el = document.getElementById("snd"); if (el) el.textContent = m; };
 const sayTTS = (t, rate = 0.85) => { try { unlock(); speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = "en-US"; u.rate = rate; speechSynthesis.speak(u); } catch (e) {} };
 
