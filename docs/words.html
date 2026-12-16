@@ -379,7 +379,8 @@ async function start(reload) {
       } catch (e) { setSync('⚠️ Не вдалося завантажити з GitHub (' + esc(e.message) + '). <button>Налаштування</button>'); }
     } else { setSync('📱 Прогрес лише на цьому телефоні. <button>Підключити</button>'); if (!reload) openSet(); }
     byKey = new Map(ITEMS.map(x => [x.k, x]));
-    day = P.days[TODAY] && Array.isArray(P.days[TODAY].q) ? P.days[TODAY] : buildDay();
+    day = P.days[TODAY] && Array.isArray(P.days[TODAY].q) && !(synced && P.days[TODAY].offline) ? P.days[TODAY] : buildDay();
+    if (!synced) day.offline = true; else delete day.offline;
     P.days[TODAY] = day; lsSet("progress", P);
     render();
   } catch (e) { $("card").innerHTML = `<p class="muted">Не вдалося завантажити слова (${esc(e.message)}).</p>`; }
