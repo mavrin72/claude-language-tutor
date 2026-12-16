@@ -170,7 +170,7 @@ main{max-width:760px;margin:0 auto;padding:10px 16px 210px}
   <div class="track"><i id="bar"></i></div>
   <div class="card" id="card"><p class="muted">Завантажую слова…</p></div>
 </div>
-<div class="sync" id="sync"></div>
+<div class="sync"><span id="sync"></span><br><span id="snd" style="opacity:.7">v6</span></div>
 
 <div class="sheet" id="setSheet">
   <div class="card set" style="align-items:stretch;text-align:left;min-height:0">
@@ -211,7 +211,10 @@ document.addEventListener("click", unlock, true);
 let player = null;
 const say = (t, rate = 0.85) => {
   try { if (player) player.pause(); player = new Audio("https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=en&ttsspeed=" + (rate < 0.8 ? 0.6 : 0.85) + "&q=" + encodeURIComponent(String(t).slice(0, 190)));
-    player.setAttribute("playsinline", ""); player.play().catch(() => sayTTS(t, rate)); player.onerror = () => sayTTS(t, rate); } catch (e) { sayTTS(t, rate); } };
+    player.setAttribute("playsinline", ""); const p0 = player;
+    p0.play().then(() => setSnd("🔊 аудіо")).catch(e => { setSnd("🔇 аудіо не грає: " + (e && e.name || "?")); sayTTS(t, rate); });
+    p0.onerror = () => { setSnd("🔇 аудіо не завантажилось (код " + (p0.error && p0.error.code) + ")"); sayTTS(t, rate); }; } catch (e) { sayTTS(t, rate); } };
+const setSnd = m => { const el = document.getElementById("snd"); if (el) el.textContent = m; };
 const sayTTS = (t, rate = 0.85) => { try { unlock(); speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = "en-US"; u.rate = rate; speechSynthesis.speak(u); } catch (e) {} };
 
 /* ---------- sync ---------- */
