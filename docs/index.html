@@ -97,7 +97,9 @@ main{max-width:760px;margin:0 auto;padding:10px 16px 210px}
 .chips span.star{background:var(--soft);border-color:var(--acc);color:var(--acc)}
 
 /* home */
-.brand{background:none;border:0;padding:0}
+.nav{display:flex;gap:4px;background:var(--surf);border:1px solid var(--line);border-radius:999px;padding:3px}
+.nav a{font-weight:700;font-size:.9rem;padding:6px 14px;border-radius:999px;color:var(--muted);text-decoration:none}
+.nav a.on{background:var(--bg);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.08)}
 #home{padding:28px 0 40px}
 .hero{font-size:clamp(2rem,8vw,3rem);line-height:1.05;letter-spacing:-.035em;font-weight:800;margin:0 0 12px}
 .hero span{color:var(--acc)}
@@ -114,7 +116,7 @@ main{max-width:760px;margin:0 auto;padding:10px 16px 210px}
 <body>
 
 <div class="top">
-  <div class="head"><button class="brand" id="homeBtn" aria-label="На головну">English <i>·</i> відео</button><button class="icon" id="theme" aria-label="Світла / темна тема"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg></button></div>
+  <div class="head"><div class="nav"><a href="words.html">Слова</a><a class="on" href="./" id="homeBtn">Відео</a></div><button class="icon" id="theme" aria-label="Світла / темна тема"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg></button></div>
   <div class="bar">
     <input id="url" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Встав посилання на YouTube">
     <button class="btn" id="go">Відкрити</button>
@@ -174,6 +176,7 @@ main{max-width:760px;margin:0 auto;padding:10px 16px 210px}
 </div>
 <div class="toast" id="toast"></div>
 
+<script src="gh.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -190,7 +193,18 @@ function vidOf(u){const s=String(u||"").trim();const m=s.match(/(?:v=|youtu\.be\
 let vid=null, rec=null, cues=[], player=null, ready=false, follow=true, curIdx=-1, selEl=null, selInfo=null;
 const recKey=id=>"vrec_"+id;
 function newRec(id){return {id,title:"",url:"https://youtu.be/"+id,days:{},watched:0,taps:[],learn:[],transcript:null,src:""}}
-function persist(){if(rec)save(recKey(rec.id),rec)}
+function persist(){if(rec){save(recKey(rec.id),rec);syncVideos()}}
+let vT=null;
+function syncVideos(){if(!window.GH||!GH.token())return;clearTimeout(vT);vT=setTimeout(async()=>{
+  const recs={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith("vrec_")){const r=load(k,null);if(r){const{transcript,...rest}=r;recs[r.id]=rest}}}
+  const merge=(a,b)=>{const out={v:1,recs:{...(a.recs||{})}};for(const[id,r]of Object.entries(b.recs||{})){const o=out.recs[id];if(!o){out.recs[id]=r;continue}
+    const taps=[...(o.taps||[]),...(r.taps||[])].filter((t,i,arr)=>arr.findIndex(u=>u.when===t.when&&u.w===t.w)===i);
+    const learn=[...(o.learn||[]),...(r.learn||[])].filter((t,i,arr)=>arr.findIndex(u=>u.w===t.w)===i);
+    const days={...(o.days||{})};for(const[d,v]of Object.entries(r.days||{}))days[d]=Math.max(days[d]||0,v);
+    out.recs[id]={...o,...r,taps,learn,days,watched:Math.max(o.watched||0,r.watched||0)}}
+    out.updated=new Date().toISOString();return out};
+  try{await GH.save("videos.json",{v:1,recs},merge,"video log")}catch(e){}
+},4000)}
 
 /* ---------- transcript fetching ---------- */
 async function getJSON(u,ms=7000){const c=new AbortController();const t=setTimeout(()=>c.abort(),ms);try{const r=await fetch(u,{signal:c.signal});if(!r.ok)throw new Error(r.status);return await r.json()}finally{clearTimeout(t)}}
@@ -407,7 +421,7 @@ function showHome(){
     d.append(t,m);b.append(img,d);b.addEventListener("click",()=>{$("url").value=r.url;open()});box.appendChild(b);
   });
 }
-$("homeBtn").addEventListener("click",showHome);
+$("homeBtn").addEventListener("click",e=>{e.preventDefault();showHome()});
 /* ---------- controls ---------- */
 $("play").addEventListener("click",()=>{if(!player||!ready)return;playing()?player.pauseVideo():player.playVideo()});
 $("prev").addEventListener("click",()=>seekCue(Math.max(0,curIdx-1)));
