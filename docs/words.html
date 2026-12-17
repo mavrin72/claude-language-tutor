@@ -171,7 +171,7 @@ main{max-width:760px;margin:0 auto;padding:10px 16px 210px}
   <div class="track"><i id="bar"></i></div>
   <div class="card" id="card"><p class="muted">Завантажую слова…</p></div>
 </div>
-<div class="sync"><span id="sync"></span><br><span id="snd" style="opacity:.7">v9</span></div>
+<div class="sync"><span id="sync"></span><br><span id="snd" style="opacity:.7">v10</span></div>
 
 <div class="sheet" id="setSheet">
   <div class="card set" style="align-items:stretch;text-align:left;min-height:0">
@@ -233,9 +233,10 @@ const say = async (t, rate = 0.85) => {
   ];
   const order = [srcs[goodSrc] || srcs[0], ...srcs.filter((x, i) => i !== goodSrc)];
   const errs = [];
+  if (!playerWoke) { setSnd("👆 натисни на динамік, щоб почути"); return; }
   for (const [name, url] of order) {
     try { await playUrl(url, "аудіо (" + name + ")"); const i = srcs.findIndex(x => x[0] === name); if (i !== goodSrc) { goodSrc = i; lsSet("goodSrc", i); } return; }
-    catch (e) { errs.push(name + ": " + (e && e.message || e)); }
+    catch (e) { if (e && e.name === "NotAllowedError") { setSnd("👆 натисни на динамік, щоб почути"); return; } errs.push(name + ": " + (e && e.message || e)); }
   }
   if (/^[a-z' -]+$/i.test(t) && t.split(" ").length <= 2) { const u = await dictUrl(t.toLowerCase()); if (u) { try { await playUrl(u, "запис зі словника"); return; } catch (e) { errs.push("словник: " + (e && e.message || e)); } } }
   setSnd("🔇 аудіо не вийшло (" + errs.join("; ") + ") — граю голосом браузера: у беззвучному режимі його не чути"); sayTTS(t, rate);
@@ -355,7 +356,7 @@ function render() {
     while (pick.length < 3 && pool.length) pick.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
     const opts = [x, ...pick].sort(() => Math.random() - .5);
     card.innerHTML = `<span class="tag">${m.again ? "Ще раз" : "Послухай і вибери"}</span>${sayBtn(x.w)}<div class="opts">${opts.map(o => `<button class="opt" data-k="${esc(o.k)}">${esc(o.ua)}</button>`).join("")}</div><div class="fb" id="fb"></div><div class="acts" id="acts" hidden><button class="btn" id="go">Далі</button></div>`;
-    bindSay(card); setTimeout(() => say(x.w), 200);
+    bindSay(card); say(x.w);
     let done = false;
     $("go").addEventListener("click", next);
     card.querySelectorAll(".opt").forEach(b => b.addEventListener("click", () => {
