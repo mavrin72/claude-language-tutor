@@ -509,7 +509,7 @@ async function openWord(el){
   $("shSent").innerHTML=esc(c.t).replace(new RegExp("\\b("+w.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+")\\b","i"),"<b>$1</b>");
   $("shSentUa").textContent="";$("shLearn").disabled=rec.learn.some(x=>x.w===w);$("shLearn").textContent=$("shLearn").disabled?"✓ Вчу":"Вчити";
   $("sheet").classList.add("on");say(w);
-  const tap={w,s:c.t.slice(0,240),at:c.s!=null?fmt(c.s):"",when:new Date().toISOString(),ua:""};
+  const tap={w,s:clean(c.t).slice(0,240),at:c.s!=null?fmt(c.s):"",when:new Date().toISOString(),ua:""};
   rec.taps.push(tap);persist();el.classList.add("tapped");renderLog();
   ipaOf(w).then(p=>{if(selInfo&&selInfo.w===w)$("shIpa").textContent=p});
   // переклад усього речення одразу — щоб бачити слово в контексті
@@ -550,7 +550,7 @@ function logText(){
     const secs=(r.days&&r.days[d])||0;
     out+=`\n📺 ${r.title||"(без назви)"} — ${r.url}\nДивився сьогодні ≈ ${Math.round(secs/60)} хв (усього ≈ ${Math.round((r.watched||0)/60)} хв)\n`;
     const taps=(r.taps||[]).filter(t=>(t.when||"").startsWith(d));
-    if(taps.length){out+=`Торкався слів (${taps.length}):\n`+taps.map(t=>`- ${t.w}${t.ua?" — "+t.ua:""}${t.at?" ["+t.at+"]":""} «${t.s}»`).join("\n")+"\n"}
+    if(taps.length){out+=`Торкався слів (${taps.length}):\n`+taps.map(t=>`- ${t.w}${t.ua?" — "+t.ua:""}${t.at?" ["+t.at+"]":""} «${clean(t.s)}»`).join("\n")+"\n"}
     if((r.learn||[]).length)out+=`⭐ Вчити: ${r.learn.map(x=>x.w).join(", ")}\n`;
     if(r.transcript&&r.transcript.length)out+=`Текст відео (початок): ${r.transcript.map(c=>c.t).join(" ").slice(0,600)}…\n`;
   }
