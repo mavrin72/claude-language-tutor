@@ -253,6 +253,13 @@ async function fetchTranscript(id){
 }
 
 /* ---------- parsing ---------- */
+// YouTube інколи віддає подвійно закодовані символи (&amp;nbsp;) — чистимо до звичайного тексту
+function clean(x){x=String(x);let p;do{p=x;x=x.replace(/&amp;/g,"&")}while(x!==p);
+  return x.replace(/&nbsp;|&#160;|&#xa0;|\u00a0/gi," ").replace(/&#(\d+);/g,(m,n)=>String.fromCharCode(+n)).replace(/&#x([0-9a-f]+);/gi,(m,n)=>String.fromCharCode(parseInt(n,16)))
+   .replace(/&quot;/g,'"').replace(/&#39;|&apos;/g,"'").replace(/&gt;/g,">").replace(/&lt;/g,"<").replace(/\s+/g," ").trim()}
+function fixCues(c){return (c||[]).map(q=>{
+  if(q.ws&&q.ws.length){const tk=String(q.t).split(" "),t2=[],w2=[];tk.forEach((w,i)=>{const cw=clean(w);if(cw){t2.push(cw);w2.push(q.ws[i]??null)}});return {...q,t:t2.join(" "),ws:w2}}
+  return {...q,t:clean(q.t)}}).filter(q=>q.t)}
 function ts(s){const p=s.trim().replace(",",".").split(":").map(Number);return p.reduce((a,b)=>a*60+b,0)}
 function parseVTT(v){
   const out=[];let last="";
@@ -388,16 +395,16 @@ async function open(){
   vid=id;rec=load(recKey(id),null)||newRec(id);rec.days[today()]=rec.days[today()]||0;persist();
   $("dock").hidden=false;cues=[];curIdx=-1;render();$("paste").classList.remove("on");
   mountPlayer(id);
-  if(rec.transcript&&rec.transcript.length){cues=rec.transcript;render();setStatus("");return}
-  const c=await fetchTranscript(id);
+  if(rec.transcript&&rec.transcript.length){cues=fixCues(rec.transcript);rec.transcript=cues;render();setStatus("");return}
+  let c=await fetchTranscript(id);
   if(vid!==id)return;
-  if(c){cues=c;rec.transcript=c;rec.src="auto";persist();render();setStatus("")}
+  if(c){c=fixCues(c);cues=c;rec.transcript=c;rec.src="auto";persist();render();setStatus("")}
   else{setStatus("Текст не знайшовся — встав його нижче");$("paste").classList.add("on")}
 }
 $("go").addEventListener("click",open);
 $("url").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();open()}});
 $("retry").addEventListener("click",()=>{if(rec){rec.transcript=null;open()}});
-$("pasteOk").addEventListener("click",()=>{const c=parsePaste($("pasteTxt").value);if(!rec||c.length<1)return;cues=c;rec.transcript=c;rec.src="paste";persist();render();$("paste").classList.remove("on");setStatus("")});
+$("pasteOk").addEventListener("click",()=>{const c=fixCues(parsePaste($("pasteTxt").value));if(!rec||c.length<1)return;cues=c;rec.transcript=c;rec.src="paste";persist();render();$("paste").classList.remove("on");setStatus("")});
 
 
 /* ---------- home ---------- */
