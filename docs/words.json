@@ -5701,5 +5701,136 @@
   "h": "",
   "kind": "p",
   "p": 1
+ },
+ {
+  "k": "trip",
+  "w": "trip",
+  "ua": "поїздка, подорож",
+  "kind": "w",
+  "ipa": "/trɪp/",
+  "ex": "We had a great trip to Thailand.",
+  "exUa": "У нас була чудова поїздка до Таїланду.",
+  "set": "video",
+  "p": 1
+ },
+ {
+  "k": "place",
+  "w": "place",
+  "ua": "місце",
+  "kind": "w",
+  "ipa": "/pleɪs/",
+  "ex": "It is a beautiful place.",
+  "exUa": "Це гарне місце.",
+  "set": "video",
+  "p": 1
+ },
+ {
+  "k": "experience",
+  "w": "experience",
+  "ua": "досвід; враження",
+  "kind": "w",
+  "ipa": "/ɪkˈspɪəriəns/",
+  "ex": "It was a great experience.",
+  "exUa": "Це був чудовий досвід.",
+  "set": "video",
+  "p": 1
+ },
+ {
+  "k": "fresh",
+  "w": "fresh",
+  "ua": "свіжий",
+  "kind": "w",
+  "ipa": "/freʃ/",
+  "ex": "I love fresh air.",
+  "exUa": "Я люблю свіже повітря.",
+  "set": "video",
+  "p": 1
+ },
+ {
+  "k": "such",
+  "w": "such",
+  "ua": "такий",
+  "kind": "w",
+  "ipa": "/sʌtʃ/",
+  "ex": "It was such a nice day!",
+  "exUa": "Це був такий гарний день!",
+  "set": "video",
+  "p": 1
+ },
+ {
+  "k": "alive",
+  "w": "alive",
+  "ua": "живий",
+  "kind": "w",
+  "ipa": "/əˈlaɪv/",
+  "ex": "It makes me feel alive.",
+  "exUa": "Це дає мені відчуття, що я живий.",
+  "set": "video",
+  "p": 1
+ },
+ {
+  "k": "grateful",
+  "w": "grateful",
+  "ua": "вдячний",
+  "kind": "w",
+  "ipa": "/ˈɡreɪtfəl/",
+  "ex": "I am grateful to you.",
+  "exUa": "Я тобі вдячний.",
+  "set": "video",
+  "p": 1
+ },
+ {
+  "k": "curious",
+  "w": "curious",
+  "ua": "цікаво (мені), допитливий",
+  "kind": "w",
+  "ipa": "/ˈkjʊəriəs/",
+  "ex": "I am curious.",
+  "exUa": "Мені цікаво.",
+  "set": "video",
+  "p": 2
+ },
+ {
+  "k": "knee",
+  "w": "knee",
+  "ua": "коліно",
+  "kind": "w",
+  "ipa": "/niː/",
+  "ex": "My knee hurts.",
+  "exUa": "У мене болить коліно.",
+  "set": "video",
+  "p": 2
+ },
+ {
+  "k": "elephant",
+  "w": "elephant",
+  "ua": "слон",
+  "kind": "w",
+  "ipa": "/ˈelɪfənt/",
+  "ex": "We saw an elephant.",
+  "exUa": "Ми бачили слона.",
+  "set": "video",
+  "p": 2
+ },
+ {
+  "k": "jogging",
+  "w": "jogging",
+  "ua": "біг підтюпцем, пробіжка",
+  "kind": "w",
+  "ipa": "/ˈdʒɒɡɪŋ/",
+  "ex": "I go jogging in the morning.",
+  "exUa": "Я бігаю вранці.",
+  "set": "video",
+  "p": 3
+ },
+ {
+  "k": "I can't wait to go again.",
+  "w": "I can't wait to go again.",
+  "ua": "Не можу дочекатися, щоб поїхати знову.",
+  "kind": "p",
+  "ex": "I can't wait to go again.",
+  "exUa": "Не можу дочекатися, щоб поїхати знову.",
+  "set": "video",
+  "p": 1
  }
 ]
