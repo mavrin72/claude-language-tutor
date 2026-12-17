@@ -86,7 +86,7 @@ main{max-width:760px;margin:0 auto;padding:10px 16px 210px}
 .sh-alt:empty{display:none}
 .sh-sent{color:var(--muted);font-size:.95rem;margin:10px 0 0;padding-top:10px;border-top:1px solid var(--line)}
 .sh-sent b{color:var(--ink);font-weight:700}
-.sh-st{color:var(--muted);font-size:.9rem;margin-top:4px}
+.sh-st{color:var(--ink,inherit);font-size:.95rem;margin-top:6px;opacity:.85}
 .close{margin-left:auto;align-self:center;background:var(--surf);border:0;border-radius:50%;width:36px;height:36px;font-size:.95rem}
 
 /* log */
@@ -512,7 +512,10 @@ async function openWord(el){
   const tap={w,s:c.t.slice(0,240),at:c.s!=null?fmt(c.s):"",when:new Date().toISOString(),ua:""};
   rec.taps.push(tap);persist();el.classList.add("tapped");renderLog();
   ipaOf(w).then(p=>{if(selInfo&&selInfo.w===w)$("shIpa").textContent=p});
-  try{const r=await translate(w);if(selInfo&&selInfo.w===w){$("shUa").textContent=r.main;$("shAlt").textContent=r.alts.map(a=>(a.pos?a.pos+" ":"")+a.terms.join(", ")).join("  ·  ");selInfo.ua=r.main}tap.ua=r.main;persist()}
+  // переклад усього речення одразу — щоб бачити слово в контексті
+  const sel=selInfo;$("shSentUa").textContent="⏳ перекладаю речення…";
+  sentUa(ci).then(t=>{if(selInfo===sel)$("shSentUa").textContent=t}).catch(()=>{if(selInfo===sel)$("shSentUa").textContent=""});
+  try{const r=await translate(w);const dict=r.alts&&r.alts[0]&&r.alts[0].terms&&r.alts[0].terms.length?r.alts[0].terms.slice(0,2).join(", "):"";if(dict&&/[?!.]$|\s/.test(r.main))r.main=dict;if(selInfo&&selInfo.w===w){$("shUa").textContent=r.main;$("shAlt").textContent=r.alts.map(a=>(a.pos?a.pos+" ":"")+a.terms.join(", ")).join("  ·  ");selInfo.ua=r.main}tap.ua=r.main;persist()}
   catch(e){if(selInfo&&selInfo.w===w)$("shUa").textContent="Переклад зараз недоступний — спитай мене в чаті"}
 }
 function closeSheet(){$("sheet").classList.remove("on");if(selEl)selEl.classList.remove("sel");selEl=null;selInfo=null}
@@ -523,7 +526,9 @@ $("cues").addEventListener("click",e=>{
 $("shX").addEventListener("click",closeSheet);
 $("shSay").addEventListener("click",()=>selInfo&&say(selInfo.w,0.7));
 $("shAgain").addEventListener("click",()=>{if(!selInfo)return;const i=selInfo.ci;closeSheet();if(cues[i].s!=null&&player&&ready)seekCue(i);else say(cues[i].t)});
-$("shTr").addEventListener("click",async()=>{if(!selInfo)return;const c=cues[selInfo.ci];$("shSentUa").textContent="⏳";try{$("shSentUa").textContent=(await translate(c.t)).main}catch(e){$("shSentUa").textContent="Не вдалось перекласти фразу"}});
+const sentCache={};
+function sentUa(ci){const c=cues[ci];if(!c)return Promise.reject();const k=c.t;if(sentCache[k])return sentCache[k];const pr=translate(k).then(r=>r.main);sentCache[k]=pr;pr.catch(()=>{delete sentCache[k]});return pr}
+$("shTr").addEventListener("click",async()=>{if(!selInfo)return;$("shSentUa").textContent="⏳";try{$("shSentUa").textContent=await sentUa(selInfo.ci)}catch(e){$("shSentUa").textContent="Не вдалось перекласти фразу"}});
 $("shLearn").addEventListener("click",()=>{if(!selInfo||rec.learn.some(x=>x.w===selInfo.w))return;const c=cues[selInfo.ci];rec.learn.push({w:selInfo.w,ua:selInfo.ua,s:c.t.slice(0,240)});persist();renderLog();$("shLearn").disabled=true;$("shLearn").textContent="✓ Вчу";toast("Додано у «Вчити»")});
 
 /* ---------- log for Claude ---------- */
