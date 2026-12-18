@@ -5832,5 +5832,113 @@
   "exUa": "Не можу дочекатися, щоб поїхати знову.",
   "set": "video",
   "p": 1
+ },
+ {
+  "k": "much",
+  "w": "much",
+  "ua": "набагато; багато",
+  "kind": "w",
+  "ipa": "/mʌtʃ/",
+  "ex": "Our house was much smaller.",
+  "exUa": "Наш дім був набагато менший.",
+  "set": "video",
+  "p": 1
+ },
+ {
+  "k": "any",
+  "w": "any",
+  "ua": "якісь (у питанні)",
+  "kind": "w",
+  "ipa": "/ˈeni/",
+  "ex": "Do you have any plants?",
+  "exUa": "У тебе є якісь рослини?",
+  "set": "video",
+  "p": 1
+ },
+ {
+  "k": "plant",
+  "w": "plant",
+  "ua": "рослина",
+  "kind": "w",
+  "ipa": "/plɑːnt/",
+  "ex": "I have a plant at home.",
+  "exUa": "У мене вдома є рослина.",
+  "set": "video",
+  "p": 1
+ },
+ {
+  "k": "real",
+  "w": "real",
+  "ua": "справжній",
+  "kind": "w",
+  "ipa": "/rɪəl/",
+  "ex": "They are real flowers.",
+  "exUa": "Це справжні квіти.",
+  "set": "video",
+  "p": 1
+ },
+ {
+  "k": "apartment",
+  "w": "apartment",
+  "ua": "квартира",
+  "kind": "w",
+  "ipa": "/əˈpɑːtmənt/",
+  "ex": "I am in my new apartment.",
+  "exUa": "Я у своїй новій квартирі.",
+  "set": "video",
+  "p": 1
+ },
+ {
+  "k": "comfy",
+  "w": "comfy",
+  "ua": "зручний, затишний",
+  "kind": "w",
+  "ipa": "/ˈkʌmfi/",
+  "ex": "It's so comfy.",
+  "exUa": "Він такий зручний.",
+  "set": "video",
+  "p": 2
+ },
+ {
+  "k": "fake",
+  "w": "fake",
+  "ua": "несправжній, підробка",
+  "kind": "w",
+  "ipa": "/feɪk/",
+  "ex": "They look fake.",
+  "exUa": "Вони виглядають несправжніми.",
+  "set": "video",
+  "p": 2
+ },
+ {
+  "k": "furnish",
+  "w": "furnish",
+  "ua": "обставляти меблями",
+  "kind": "w",
+  "ipa": "/ˈfɜːnɪʃ/",
+  "ex": "I need to furnish my apartment.",
+  "exUa": "Мені треба обставити квартиру меблями.",
+  "set": "video",
+  "p": 2
+ },
+ {
+  "k": "I have an English lesson every evening.",
+  "w": "I have an English lesson every evening.",
+  "ua": "У мене щовечора урок англійської.",
+  "kind": "p",
+  "ex": "I have an English lesson every evening.",
+  "exUa": "У мене щовечора урок англійської.",
+  "set": "lesson",
+  "p": 1
+ },
+ {
+  "k": "Are you tired? — Yes, I am.",
+  "w": "Are you tired? — Yes, I am.",
+  "ua": "Ти втомлений? — Так.",
+  "kind": "p",
+  "ex": "Are you tired? — Yes, I am.",
+  "exUa": "Ти втомлений? — Так.",
+  "set": "lesson",
+  "p": 1
  }
 ]
