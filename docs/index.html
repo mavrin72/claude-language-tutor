@@ -135,7 +135,7 @@ main{max-width:760px;margin:0 auto;padding:10px 16px 210px}
     <p>Текст не підтягнувся сам. В застосунку YouTube під відео: «…ще» → «Показати транскрипцію», виділи все й скопіюй. Або відкрий <a href="https://youtubetranscript.io" target="_blank" rel="noopener" style="color:var(--accent)">youtubetranscript.io</a>. Встав сюди — з часом (0:19) буде навіть підсвітка.</p>
     <textarea id="pasteTxt" placeholder="0:19&#10;Slow English podcast.&#10;0:27&#10;Today I'm going to talk about…"></textarea>
     <div class="row"><button class="btn" id="pasteOk">Зберегти текст</button><button class="btn ghost" id="retry">Спробувати ще раз автоматично</button></div>
-    <div class="row"><button class="btn" id="askClaude">🙋 Попросити Claude дістати текст</button></div>
+    <div class="row"><button class="btn" id="clipIn">📋 Вставити з буфера (після Команди)</button><button class="btn ghost" id="askClaude">🙋 Попросити Claude</button></div>
     <p class="sh-st" id="askSt"></p>
   </div>
   <div id="cues"></div>
@@ -444,7 +444,19 @@ $("askClaude").addEventListener("click",async()=>{if(!rec)return;const st=$("ask
     st.textContent="✅ Запит у Claude. Як тільки дістану текст — відкрий це відео ще раз, і він з'явиться сам. Можеш також написати мені в чат."}
   catch(e){st.textContent="Не вдалось надіслати ("+(e.message||e)+") — просто напиши мені в чат посилання на відео."}});
 $("retry").addEventListener("click",()=>{if(rec){rec.transcript=null;open()}});
-$("pasteOk").addEventListener("click",()=>{const c=fixCues(parsePaste($("pasteTxt").value));if(!rec||c.length<1)return;cues=c;rec.transcript=c;rec.src="paste";persist();render();$("paste").classList.remove("on");setStatus("")});
+// json3 від YouTube (його дістає Команда на iPhone) — з часом КОЖНОГО слова
+function parseJson3(raw){let j;try{j=JSON.parse(raw)}catch(e){return null}
+  if(!j||!Array.isArray(j.events))return null;const lines=[];
+  for(const ev of j.events){if(!ev.segs)continue;const base=(ev.tStartMs||0)/1000;const toks=[],ws=[];
+    for(const sg of ev.segs){const tx=String(sg.utf8||"").replace(/\n/g," ");const tk=tx.split(/\s+/).filter(Boolean);tk.forEach((w,k)=>{toks.push(w);ws.push(k?null:base+(sg.tOffsetMs||0)/1000)})}
+    if(toks.length&&!/^\[.*\]$/.test(toks.join(" ")))lines.push({s:base,t:toks.join(" "),ws})}
+  return lines.length?merge(lines):null}
+function usePasted(raw){if(!rec)return false;const c=fixCues(parseJson3(raw)||parsePaste(raw));if(c.length<1)return false;
+  cues=c;rec.transcript=c;rec.src="paste";rec.tv=2;persist();render();$("paste").classList.remove("on");setStatus("");
+  try{if(window.GH&&GH.token())GH.put("transcripts/"+rec.id+".json",c,"transcript "+rec.id).catch(()=>{})}catch(e){}
+  return true}
+$("pasteOk").addEventListener("click",()=>{usePasted($("pasteTxt").value)});
+$("clipIn").addEventListener("click",async()=>{try{const t=await navigator.clipboard.readText();if(!usePasted(t))toast("У буфері немає тексту відео")}catch(e){toast("Не вдалось прочитати буфер — встав текст у поле вручну")}});
 
 
 /* ---------- home ---------- */
@@ -575,7 +587,7 @@ document.addEventListener("visibilitychange",()=>{if(document.hidden)persist()})
 /* start */
 const p=new URLSearchParams(location.search).get("v")||location.hash.slice(1);
 const last=load("vlast","");
-if(p){$("url").value=p;open()}else showHome();
+if(p){$("url").value=p;open().then?.(()=>{if(new URLSearchParams(location.search).get("clip")){$("paste").classList.add("on");toast("Натисни «📋 Вставити з буфера»")}})}else showHome();
 }
 </script>
 </body>
